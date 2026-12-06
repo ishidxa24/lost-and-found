@@ -1,0 +1,148 @@
+// Data contoh (dummy) barang temuan. Belum ada back-end, jadi data disimpan di file ini.
+// status: 'belum' = Belum diklaim, 'verifikasi' = Dalam verifikasi
+export const dataBarang = [
+  {
+    id: 42, nama: 'Dompet Hitam', kategori: 'Dompet', gambar: 'dompet', status: 'belum',
+    gedung: 'Gedung A', detailLokasi: 'Lantai 2', tanggal: '2026-10-28', jam: '10.30',
+    disimpan: 'Pos Satpam Gedung A',
+    deskripsi: 'Dompet kulit warna hitam, model lipat dua. Ada sedikit goresan di sudut kanan bawah. Ditemukan di bangku dekat lift lantai 2.',
+  },
+  {
+    id: 41, nama: 'Kunci Motor', kategori: 'Kunci', gambar: 'kunci', status: 'belum',
+    gedung: 'Kantin Utama', detailLokasi: '', tanggal: '2026-10-28', jam: '12.15',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Kunci motor dengan gantungan oranye. Ditemukan di meja kantin dekat kasir.',
+  },
+  {
+    id: 40, nama: 'Botol Minum', kategori: 'Lainnya', gambar: 'botol', status: 'verifikasi',
+    gedung: 'Gedung B', detailLokasi: 'Lantai 1', tanggal: '2026-10-27', jam: '09.00',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Botol minum warna ungu, kapasitas sekitar 600 ml. Ditemukan di ruang kelas B-104.',
+  },
+  {
+    id: 39, nama: 'Kartu Mahasiswa', kategori: 'Kartu Identitas', gambar: 'kartu', status: 'belum',
+    gedung: 'Perpustakaan', detailLokasi: 'Lantai 3', tanggal: '2026-10-27', jam: '14.20',
+    disimpan: 'Pos Utama Perpustakaan',
+    deskripsi: 'Kartu mahasiswa dengan tali lanyard ungu. Ditemukan di meja baca lantai 3.',
+  },
+  {
+    id: 38, nama: 'Headset Putih', kategori: 'Elektronik', gambar: 'headset', status: 'belum',
+    gedung: 'Gedung C', detailLokasi: 'Lab Komputer', tanggal: '2026-10-26', jam: '16.00',
+    disimpan: 'Pos Satpam Gedung C',
+    deskripsi: 'Headset bando warna putih dengan bantalan ungu. Ditemukan di lab komputer C-201.',
+  },
+  {
+    id: 37, nama: 'Jaket Abu-abu', kategori: 'Lainnya', gambar: 'jaket', status: 'belum',
+    gedung: 'Aula', detailLokasi: '', tanggal: '2026-10-26', jam: '19.30',
+    disimpan: 'Pos Satpam Gedung A',
+    deskripsi: 'Jaket kain warna abu-abu dengan dua saku depan. Tertinggal di kursi aula setelah acara seminar.',
+  },
+  {
+    id: 36, nama: 'Dompet Cokelat', kategori: 'Dompet', gambar: 'dompet', status: 'belum',
+    gedung: 'Gedung B', detailLokasi: 'Lantai 3', tanggal: '2026-10-25', jam: '11.00',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Dompet kecil warna cokelat dengan resleting. Ditemukan di toilet lantai 3.',
+  },
+  {
+    id: 35, nama: 'Kunci Kos', kategori: 'Kunci', gambar: 'kunci', status: 'verifikasi',
+    gedung: 'Gedung A', detailLokasi: 'Lantai 1', tanggal: '2026-10-25', jam: '08.45',
+    disimpan: 'Pos Satpam Gedung A',
+    deskripsi: 'Dua anak kunci dengan gantungan karet. Ditemukan di dekat tangga lantai 1.',
+  },
+  {
+    id: 34, nama: 'Charger Laptop', kategori: 'Elektronik', gambar: 'headset', status: 'belum',
+    gedung: 'Perpustakaan', detailLokasi: 'Lantai 2', tanggal: '2026-10-24', jam: '15.10',
+    disimpan: 'Pos Utama Perpustakaan',
+    deskripsi: 'Charger laptop warna hitam, masih tercolok di stopkontak meja baca lantai 2.',
+  },
+  {
+    id: 33, nama: 'KTP', kategori: 'Kartu Identitas', gambar: 'kartu', status: 'belum',
+    gedung: 'Kantin Utama', detailLokasi: '', tanggal: '2026-10-24', jam: '12.40',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Kartu identitas ditemukan di bawah meja kantin. Nama disembunyikan untuk keamanan.',
+  },
+  {
+    id: 32, nama: 'Tumbler Biru', kategori: 'Lainnya', gambar: 'botol', status: 'belum',
+    gedung: 'Gedung C', detailLokasi: 'Lantai 2', tanggal: '2026-10-23', jam: '10.05',
+    disimpan: 'Pos Satpam Gedung C',
+    deskripsi: 'Tumbler warna biru dengan tutup hitam. Ditemukan di ruang kelas C-205.',
+  },
+  {
+    id: 31, nama: 'Jaket Almamater', kategori: 'Lainnya', gambar: 'jaket', status: 'verifikasi',
+    gedung: 'Gedung A', detailLokasi: 'Lantai 4', tanggal: '2026-10-23', jam: '17.20',
+    disimpan: 'Pos Satpam Gedung A',
+    deskripsi: 'Jaket almamater kampus ukuran L. Ditemukan di kursi ruang seminar lantai 4.',
+  },
+  {
+    id: 30, nama: 'Dompet Kartu', kategori: 'Dompet', gambar: 'dompet', status: 'belum',
+    gedung: 'Perpustakaan', detailLokasi: 'Lantai 1', tanggal: '2026-10-22', jam: '13.30',
+    disimpan: 'Pos Utama Perpustakaan',
+    deskripsi: 'Dompet kartu tipis warna hitam. Ditemukan di dekat mesin peminjaman buku.',
+  },
+  {
+    id: 29, nama: 'Kunci Loker', kategori: 'Kunci', gambar: 'kunci', status: 'belum',
+    gedung: 'Gedung B', detailLokasi: 'Lantai 1', tanggal: '2026-10-22', jam: '09.50',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Kunci loker kecil bernomor. Ditemukan di koridor dekat ruang loker.',
+  },
+  {
+    id: 28, nama: 'Earphone Bluetooth', kategori: 'Elektronik', gambar: 'headset', status: 'belum',
+    gedung: 'Aula', detailLokasi: '', tanggal: '2026-10-21', jam: '20.00',
+    disimpan: 'Pos Satpam Gedung A',
+    deskripsi: 'Earphone bluetooth dengan case putih. Ditemukan di barisan kursi depan aula.',
+  },
+  {
+    id: 27, nama: 'Kartu Perpustakaan', kategori: 'Kartu Identitas', gambar: 'kartu', status: 'belum',
+    gedung: 'Perpustakaan', detailLokasi: 'Lantai 2', tanggal: '2026-10-21', jam: '11.25',
+    disimpan: 'Pos Utama Perpustakaan',
+    deskripsi: 'Kartu anggota perpustakaan. Ditemukan terselip di rak buku lantai 2.',
+  },
+  {
+    id: 26, nama: 'Botol Termos', kategori: 'Lainnya', gambar: 'botol', status: 'belum',
+    gedung: 'Kantin Utama', detailLokasi: '', tanggal: '2026-10-20', jam: '07.40',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Botol termos stainless. Ditemukan di meja kantin pagi hari.',
+  },
+  {
+    id: 25, nama: 'Hoodie Hitam', kategori: 'Lainnya', gambar: 'jaket', status: 'belum',
+    gedung: 'Gedung C', detailLokasi: 'Lantai 1', tanggal: '2026-10-20', jam: '16.35',
+    disimpan: 'Pos Satpam Gedung C',
+    deskripsi: 'Hoodie hitam polos. Ditemukan di kursi lobi Gedung C.',
+  },
+  {
+    id: 24, nama: 'Dompet Merah Muda', kategori: 'Dompet', gambar: 'dompet', status: 'verifikasi',
+    gedung: 'Aula', detailLokasi: '', tanggal: '2026-10-19', jam: '18.10',
+    disimpan: 'Pos Satpam Gedung A',
+    deskripsi: 'Dompet panjang warna merah muda. Ditemukan di dekat pintu keluar aula.',
+  },
+  {
+    id: 23, nama: 'Kunci Mobil', kategori: 'Kunci', gambar: 'kunci', status: 'belum',
+    gedung: 'Gedung A', detailLokasi: 'Parkiran', tanggal: '2026-10-19', jam: '08.10',
+    disimpan: 'Pos Satpam Gedung A',
+    deskripsi: 'Kunci mobil dengan remote. Ditemukan di area parkir Gedung A.',
+  },
+  {
+    id: 22, nama: 'Powerbank', kategori: 'Elektronik', gambar: 'headset', status: 'belum',
+    gedung: 'Gedung B', detailLokasi: 'Lantai 2', tanggal: '2026-10-18', jam: '14.00',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Powerbank warna putih 10.000 mAh. Ditemukan di ruang diskusi lantai 2.',
+  },
+  {
+    id: 21, nama: 'Kartu ATM', kategori: 'Kartu Identitas', gambar: 'kartu', status: 'belum',
+    gedung: 'Gedung C', detailLokasi: 'Lantai 1', tanggal: '2026-10-18', jam: '10.20',
+    disimpan: 'Pos Satpam Gedung C',
+    deskripsi: 'Kartu ATM ditemukan di lantai dekat mesin fotokopi.',
+  },
+  {
+    id: 20, nama: 'Botol Plastik Hijau', kategori: 'Lainnya', gambar: 'botol', status: 'belum',
+    gedung: 'Perpustakaan', detailLokasi: 'Lantai 1', tanggal: '2026-10-17', jam: '15.45',
+    disimpan: 'Pos Utama Perpustakaan',
+    deskripsi: 'Botol plastik hijau dengan stiker. Ditemukan di meja lobi perpustakaan.',
+  },
+  {
+    id: 19, nama: 'Jaket Denim', kategori: 'Lainnya', gambar: 'jaket', status: 'belum',
+    gedung: 'Kantin Utama', detailLokasi: '', tanggal: '2026-10-17', jam: '13.00',
+    disimpan: 'Pos Satpam Gedung B',
+    deskripsi: 'Jaket denim biru muda. Tertinggal di kursi kantin.',
+  },
+]

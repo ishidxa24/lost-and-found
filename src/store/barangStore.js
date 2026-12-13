@@ -89,3 +89,14 @@ export async function uploadFoto(file) {
   const hasil = await res.json()
   return hasil.secure_url
 }
+
+// Kirim laporan barang HILANG ke MockAPI (resource "kehilangan", terpisah dari barang temuan)
+export async function tambahKehilangan(data) {
+  const res = await fetch(`${CFG.apiUrl}/kehilangan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...data, dilaporkan: new Date().toISOString() }),
+  })
+  if (!res.ok) throw new Error('Gagal menyimpan laporan kehilangan')
+  return res.json()
+}

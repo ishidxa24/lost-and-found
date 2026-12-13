@@ -1,10 +1,12 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
 import { Bell, Check, CircleCheck } from 'lucide-vue-next'
 import BreadcrumbNav from '../components/BreadcrumbNav.vue'
 import UploadFoto from '../components/UploadFoto.vue'
 import ModalDialog from '../components/ModalDialog.vue'
+import { tambahBarang } from '../store/barangStore'
 import { CFG } from '../data/config'
 import { emailValid } from '../utils/format'
 
@@ -20,33 +22,74 @@ const formKosong = () => ({
   foto: [],
   namaPelapor: '',
   email: '',
+  whatsapp: '',
   kabari: true,
 })
 
 const form = reactive(formKosong())
 const error = ref({})
+const sedangMengirim = ref(false)
 const modalTerbuka = ref(false)
 const namaTerkirim = ref('') // nama barang yang baru dilaporkan (untuk isi modal)
 const hariIni = new Date().toISOString().slice(0, 10)
 
 function validasi() {
   const e = {}
-  if (form.nama.trim().length < 3) e.nama = 'Nama barang minimal 3 karakter.'
-  if (!form.kategori) e.kategori = 'Pilih kategori.'
-  if (form.ciri.trim().length < 5) e.ciri = 'Tulis ciri-ciri barang.'
-  if (!form.gedung) e.gedung = 'Pilih gedung.'
-  if (!form.tanggal) e.tanggal = 'Pilih tanggal hilang.'
-  if (!form.namaPelapor.trim()) e.namaPelapor = 'Nama wajib diisi.'
-  if (!emailValid(form.email)) e.email = 'Format email belum benar.'
+  const namaBersih = form.nama.trim()
+  const ciriBersih = form.ciri.trim()
+  const namaPelaporBersih = form.namaPelapor.trim()
+  const emailBersih = form.email.trim()
+  const waBersih = form.whatsapp.trim()
+
+  if (!namaBersih) {
+    e.nama = 'Nama barang wajib diisi.'
+  } else if (namaBersih.length < 3) {
+    e.nama = 'Nama barang minimal 3 karakter.'
+  }
+
+  if (!form.kategori.trim()) e.kategori = 'Pilih kategori.'
+
+  if (!ciriBersih) {
+    e.ciri = 'Deskripsi ciri barang wajib diisi.'
+  } else if (ciriBersih.length < 5) {
+    e.ciri = 'Tulis ciri-ciri barang minimal 5 karakter.'
+  }
+
+  if (!form.gedung.trim()) e.gedung = 'Pilih gedung.'
+  if (!form.tanggal.trim()) e.tanggal = 'Pilih tanggal hilang.'
+  if (!namaPelaporBersih) e.namaPelapor = 'Nama wajib diisi.'
+  if (!emailBersih || !emailValid(emailBersih)) e.email = 'Format email belum benar.'
+  if (waBersih && !/^\d+$/.test(waBersih)) e.whatsapp = 'Nomor WhatsApp hanya boleh berisi angka.'
+
   error.value = e
   return Object.keys(e).length === 0
 }
 
-function kirim() {
+async function kirim() {
   if (!validasi()) return
-  namaTerkirim.value = form.nama
-  modalTerbuka.value = true
-  Object.assign(form, formKosong()) // kosongkan form
+  sedangMengirim.value = true
+  try {
+    const namaLaporan = form.nama.trim()
+    await tambahBarang({
+      nama: `[Hilang] ${namaLaporan}`,
+      kategori: form.kategori,
+      deskripsi: form.ciri.trim(),
+      gedung: form.gedung,
+      detailLokasi: 'Dilaporkan hilang oleh pemilik',
+      tanggal: form.tanggal,
+      jam: '-',
+      disimpan: `Dicari oleh ${form.namaPelapor.trim()} (${form.email.trim()})`,
+    })
+
+    namaTerkirim.value = namaLaporan
+    toast.success('Laporan kehilangan berhasil dikirim!')
+    modalTerbuka.value = true
+    Object.assign(form, formKosong()) // kosongkan form setelah sukses
+  } catch (err) {
+    toast.error('Gagal mengirim laporan kehilangan. Periksa koneksi lalu coba lagi.')
+  } finally {
+    sedangMengirim.value = false
+  }
 }
 
 function lihatKatalog() {
@@ -121,6 +164,12 @@ const tips = ['Sebut ciri yang mudah dilihat, bukan ciri rahasia.', 'Cek katalog
           </div>
         </div>
 
+        <div class="mt-5">
+          <label class="label" for="wa">No. WhatsApp (opsional)</label>
+          <input id="wa" v-model="form.whatsapp" type="tel" inputmode="numeric" class="field" :class="{ 'field-error': error.whatsapp }" placeholder="08xxxxxxxxxx" />
+          <p v-if="error.whatsapp" class="error-text">{{ error.whatsapp }}</p>
+        </div>
+
         <label class="mt-5 flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
           <input v-model="form.kabari" type="checkbox" class="size-4 accent-indigo-600" />
           Kabari saya lewat email kalau ada barang yang cocok.
@@ -128,7 +177,9 @@ const tips = ['Sebut ciri yang mudah dilihat, bukan ciri rahasia.', 'Cek katalog
 
         <div class="mt-8 flex justify-end gap-3">
           <RouterLink to="/cari" class="btn-soft">Batal</RouterLink>
-          <button type="submit" class="btn-primary">Kirim Laporan</button>
+          <button type="submit" class="btn-primary disabled:opacity-60" :disabled="sedangMengirim">
+            {{ sedangMengirim ? 'Mengirim...' : 'Kirim Laporan' }}
+          </button>
         </div>
       </form>
 

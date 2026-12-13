@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
+import 'vue-sonner/style.css' // BARU: gaya bawaan toast (wajib untuk vue-sonner versi 2)
 import { Toaster } from 'vue-sonner'
 import AppNavbar from './components/AppNavbar.vue'
 import AppFooter from './components/AppFooter.vue'

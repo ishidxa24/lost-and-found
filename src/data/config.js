@@ -1,6 +1,11 @@
-// CFG: semua nilai yang sering diubah dikumpulkan di sini.
 export const CFG = {
   namaAplikasi: 'Lost And Found',
+
+  // Alamat API MockAPI & pengaturan Cloudinary, dibaca dari file .env.local
+  apiUrl: import.meta.env.VITE_API_URL,
+  cloudinaryCloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+  cloudinaryPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET, // preset unsigned, tanpa secret
+
   barangPerHalaman: 6, // jumlah kartu per halaman di Cari Barang
   barangTerbaruDiHome: 4, // jumlah kartu di section "Barang Temuan Terbaru"
   maksUkuranFotoMB: 2,

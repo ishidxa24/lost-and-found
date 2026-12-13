@@ -3,7 +3,9 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Camera, ShieldCheck, ArrowRight } from 'lucide-vue-next'
 import KartuBarang from '../components/KartuBarang.vue'
-import { store } from '../store/barangStore'
+import SkeletonKartu from '../components/SkeletonKartu.vue'
+import ErrorState from '../components/ErrorState.vue'
+import { store, muatBarang } from '../store/barangStore'
 import { CFG } from '../data/config'
 
 const router = useRouter()
@@ -86,8 +88,19 @@ function cari() {
           Lihat Semua <ArrowRight class="size-[18px] transition-transform group-hover:translate-x-1" />
         </RouterLink>
       </div>
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <KartuBarang v-for="barang in barangTerbaru" :key="barang.id" :barang="barang" />
+
+      <!-- Gagal memuat data dari MockAPI -->
+      <ErrorState v-if="store.error" :pesan="store.error" @coba-lagi="muatBarang" />
+
+      <div v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Sedang memuat: kartu bayangan sebanyak jumlah kartu di Home -->
+        <template v-if="store.loading">
+          <SkeletonKartu v-for="n in CFG.barangTerbaruDiHome" :key="n" />
+        </template>
+        <!-- Data sudah ada: kartu barang asli -->
+        <template v-else>
+          <KartuBarang v-for="barang in barangTerbaru" :key="barang.id" :barang="barang" />
+        </template>
       </div>
     </div>
   </section>

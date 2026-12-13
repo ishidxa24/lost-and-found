@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { Upload, X } from 'lucide-vue-next'
 import { CFG } from '../data/config'
 
-// v-model berisi daftar foto: [{ nama, url }]
+// v-model berisi daftar foto: [{ nama, url, file }]   ← BARU: tambah "file"
 const foto = defineModel({ type: Array, default: () => [] })
 
 const inputFile = ref(null) // menunjuk ke <input type="file"> yang disembunyikan
@@ -29,8 +29,8 @@ function tambahFile(daftarFile) {
       pesanError.value = `Ukuran ${file.name} lebih dari ${CFG.maksUkuranFotoMB} MB.`
       continue
     }
-    // URL sementara supaya foto bisa ditampilkan sebagai pratinjau
-    foto.value = [...foto.value, { nama: file.name, url: URL.createObjectURL(file) }]
+    // url = pratinjau sementara di browser, file = file asli untuk di-upload ke Cloudinary
+    foto.value = [...foto.value, { nama: file.name, url: URL.createObjectURL(file), file }] // BARU: ", file"
   }
 }
 

@@ -1,6 +1,6 @@
-// CFG: semua nilai yang sering diubah dikumpulkan di sini.
 export const CFG = {
   namaAplikasi: 'Lost And Found',
+  apiUrl: import.meta.env.VITE_API_URL,
   barangPerHalaman: 6, // jumlah kartu per halaman di Cari Barang
   barangTerbaruDiHome: 4, // jumlah kartu di section "Barang Temuan Terbaru"
   maksUkuranFotoMB: 2,

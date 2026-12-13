@@ -41,6 +41,7 @@ const form = reactive({
   setuju: false,
 })
 const error = ref({})
+const sedangMengirim = ref(false) // BARU: true saat laporan sedang dikirim ke MockAPI
 
 // Validasi hanya untuk kolom di langkah yang sedang dibuka
 function validasiLangkah() {
@@ -91,19 +92,27 @@ const ringkasan = computed(() => [
   { label: 'Disimpan di', nilai: disimpanDi.value },
 ])
 
-function kirim() {
+// BARU: kirim laporan ke MockAPI, tunggu sampai selesai, baru pindah halaman
+async function kirim() {
   if (!validasiLangkah()) return
-  const barangBaru = tambahBarang({
-    nama: form.nama.trim(),
-    kategori: form.kategori,
-    deskripsi: form.deskripsi.trim(),
-    gedung: form.gedung,
-    detailLokasi: form.detailLokasi.trim(),
-    tanggal: form.tanggal,
-    jam: form.jam.trim(),
-    disimpan: disimpanDi.value,
-  })
-  router.push({ name: 'laporan-terkirim', params: { id: barangBaru.id } })
+  sedangMengirim.value = true
+  try {
+    const barangBaru = await tambahBarang({
+      nama: form.nama.trim(),
+      kategori: form.kategori,
+      deskripsi: form.deskripsi.trim(),
+      gedung: form.gedung,
+      detailLokasi: form.detailLokasi.trim(),
+      tanggal: form.tanggal,
+      jam: form.jam.trim(),
+      disimpan: disimpanDi.value,
+    })
+    router.push({ name: 'laporan-terkirim', params: { id: barangBaru.id } })
+  } catch (err) {
+    error.value = { kirim: 'Gagal mengirim laporan. Periksa koneksi lalu coba lagi.' }
+  } finally {
+    sedangMengirim.value = false
+  }
 }
 
 const tips = {
@@ -228,11 +237,17 @@ const tips = {
           </div>
         </div>
 
+        <!-- BARU: pesan kalau pengiriman ke MockAPI gagal -->
+        <p v-if="error.kirim" class="error-text mt-6 text-right">{{ error.kirim }}</p>
+
         <!-- Tombol navigasi langkah -->
         <div class="mt-8 flex justify-end gap-3">
           <RouterLink v-if="langkah === 1" to="/" class="btn-soft">Batal</RouterLink>
           <button v-else type="button" class="btn-soft" @click="kembali">Kembali</button>
-          <button type="submit" class="btn-primary">{{ langkah < 3 ? 'Lanjut' : 'Kirim Laporan' }}</button>
+          <!-- BARU: tombol terkunci + teks "Mengirim..." selama proses kirim -->
+          <button type="submit" class="btn-primary disabled:opacity-60" :disabled="sedangMengirim">
+            {{ langkah < 3 ? 'Lanjut' : sedangMengirim ? 'Mengirim...' : 'Kirim Laporan' }}
+          </button>
         </div>
       </form>
 

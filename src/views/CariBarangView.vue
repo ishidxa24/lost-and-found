@@ -1,64 +1,83 @@
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ListFilter, X, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-vue-next'
 import KartuBarang from '../components/KartuBarang.vue'
-import { store } from '../store/barangStore'
+import SkeletonKartu from '../components/SkeletonKartu.vue'
+import { store, muatBarang } from '../store/barangStore'
 import { CFG } from '../data/config'
 import { formatTanggal } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
 
-// ---------- State ----------
-const kataKunci = ref(route.query.q || '') // isi kotak pencarian
-const kataKunciAktif = ref(route.query.q || '') // kata kunci yang sudah dipakai untuk mencari
+// Daftar opsi filter sesuai panduan Modul 8
+const daftarKategori = ['Dompet', 'Kunci', 'Elektronik', 'Kartu Identitas', 'Lainnya']
+const daftarGedung = ['Gedung A', 'Gedung B', 'Gedung C', 'Perpustakaan', 'Kantin Utama', 'Aula']
 
-// "draft" = pilihan di panel yang belum diterapkan
-const draft = reactive({ kategori: [], gedung: '', tanggal: '' })
-// "filter" = pilihan yang sudah diterapkan (klik Terapkan Filter)
-const filter = reactive({ kategori: [], gedung: '', tanggal: '' })
+// ---------- State ----------
+const kataKunci = ref(route.query.q || '')
+
+const filter = reactive({
+  kategori: [],
+  gedung: '',
+  tanggal: '',
+})
 
 const urutan = ref('terbaru')
 const halaman = ref(1)
-const filterTerbukaDiHP = ref(false) // panel filter versi HP
+const filterTerbukaDiHP = ref(false)
 
-// Kalau user mencari dari Home (alamat berubah ?q=...), ikut perbarui
+// Muat data dari MockAPI jika halaman dibuka langsung / di-refresh
+onMounted(() => {
+  if (store.barang.length === 0) {
+    muatBarang()
+  }
+})
+
+// Sinkronisasi jika user mencari dari halaman Home (?q=...)
 watch(
   () => route.query.q,
   (q) => {
     kataKunci.value = q || ''
-    kataKunciAktif.value = q || ''
   },
 )
 
-// ---------- Proses data ----------
-// computed = nilai yang dihitung ulang otomatis setiap state di atas berubah
+// ---------- Proses data dengan computed ----------
 const hasilFilter = computed(() => {
-  const kata = kataKunciAktif.value.toLowerCase().split(' ').filter(Boolean)
+  const kata = kataKunci.value.toLowerCase().trim().split(' ').filter(Boolean)
 
-  const hasil = store.barang.filter((b) => {
-    const teks = `${b.nama} ${b.kategori} ${b.gedung} ${b.detailLokasi} ${b.deskripsi}`.toLowerCase()
+  const hasil = (store.barang || []).filter((b) => {
+    const teks = `${b.nama || ''} ${b.deskripsi || ''}`.toLowerCase()
     const cocokKata = kata.every((k) => teks.includes(k))
     const cocokKategori = filter.kategori.length === 0 || filter.kategori.includes(b.kategori)
     const cocokGedung = !filter.gedung || b.gedung === filter.gedung
     const cocokTanggal = !filter.tanggal || b.tanggal === filter.tanggal
+
     return cocokKata && cocokKategori && cocokGedung && cocokTanggal
   })
 
   // Urutkan
-  if (urutan.value === 'terbaru') hasil.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id)
-  if (urutan.value === 'terlama') hasil.sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id - b.id)
-  if (urutan.value === 'nama') hasil.sort((a, b) => a.nama.localeCompare(b.nama))
+  if (urutan.value === 'terbaru') {
+    hasil.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || String(b.id).localeCompare(String(a.id)))
+  }
+  if (urutan.value === 'terlama') {
+    hasil.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || String(a.id).localeCompare(String(b.id)))
+  }
+  if (urutan.value === 'nama') {
+    hasil.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''))
+  }
+
   return hasil
 })
 
-const jumlahHalaman = computed(() => Math.max(1, Math.ceil(hasilFilter.value.length / CFG.barangPerHalaman)))
+const jumlahHalaman = computed(() => Math.max(1, Math.ceil(hasilFilter.value.length / (CFG.barangPerHalaman || 9))))
 
 // Potong hasil sesuai halaman yang dibuka
 const barangDitampilkan = computed(() => {
-  const mulai = (halaman.value - 1) * CFG.barangPerHalaman
-  return hasilFilter.value.slice(mulai, mulai + CFG.barangPerHalaman)
+  const perHalaman = CFG.barangPerHalaman || 9
+  const mulai = (halaman.value - 1) * perHalaman
+  return hasilFilter.value.slice(mulai, mulai + perHalaman)
 })
 
 // Label kecil (chip) untuk filter yang sedang aktif
@@ -69,44 +88,38 @@ const chipAktif = computed(() => [
 ])
 
 // Setiap filter/urutan/kata kunci berubah, kembali ke halaman 1
-watch([kataKunciAktif, urutan, () => [...filter.kategori, filter.gedung, filter.tanggal]], () => {
+watch([kataKunci, urutan, () => [...filter.kategori, filter.gedung, filter.tanggal]], () => {
   halaman.value = 1
 })
 
 // ---------- Aksi ----------
 function cari() {
-  kataKunciAktif.value = kataKunci.value.trim()
-  router.replace({ query: kataKunciAktif.value ? { q: kataKunciAktif.value } : {} })
+  const bersih = kataKunci.value.trim()
+  router.replace({ query: bersih ? { q: bersih } : {} })
 }
 
 function terapkanFilter() {
-  filter.kategori = [...draft.kategori]
-  filter.gedung = draft.gedung
-  filter.tanggal = draft.tanggal
   filterTerbukaDiHP.value = false
 }
 
 function resetFilter() {
-  draft.kategori = []
-  draft.gedung = ''
-  draft.tanggal = ''
-  terapkanFilter()
+  filter.kategori = []
+  filter.gedung = ''
+  filter.tanggal = ''
+  filterTerbukaDiHP.value = false
 }
 
-// Reset semua, termasuk kata kunci (dipakai di tampilan "Tidak Ditemukan")
 function resetSemua() {
   kataKunci.value = ''
-  cari()
+  router.replace({ query: {} })
   resetFilter()
 }
 
 function hapusChip(chip) {
   if (chip.jenis === 'kategori') {
     filter.kategori = filter.kategori.filter((k) => k !== chip.nilai)
-    draft.kategori = [...filter.kategori]
   } else {
     filter[chip.jenis] = ''
-    draft[chip.jenis] = ''
   }
 }
 
@@ -141,14 +154,12 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
 
     <div class="mt-8 flex gap-8">
       <!-- ================= Panel filter ================= -->
-      <!-- Di HP panel ini jadi drawer yang muncul dari kiri -->
       <div
         v-if="filterTerbukaDiHP"
         class="fixed inset-0 z-40 bg-slate-900/30 lg:hidden"
         @click="filterTerbukaDiHP = false"
       ></div>
       <aside
-        v-show="hasilFilter.length > 0 || filterTerbukaDiHP"
         class="card fixed inset-y-0 left-0 z-50 w-[300px] overflow-y-auto rounded-none p-6 transition-transform lg:static lg:z-auto lg:block lg:h-fit lg:w-[272px] lg:shrink-0 lg:translate-x-0 lg:rounded-2xl"
         :class="filterTerbukaDiHP ? 'translate-x-0' : '-translate-x-full'"
       >
@@ -156,7 +167,12 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
           <h2 class="flex items-center gap-2 text-lg font-semibold">
             <ListFilter class="size-5 text-indigo-600" /> Filter
           </h2>
-          <button type="button" class="rounded-lg p-1 hover:bg-slate-100 lg:hidden" aria-label="Tutup filter" @click="filterTerbukaDiHP = false">
+          <button
+            type="button"
+            class="rounded-lg p-1 hover:bg-slate-100 lg:hidden"
+            aria-label="Tutup filter"
+            @click="filterTerbukaDiHP = false"
+          >
             <X class="size-5" />
           </button>
         </div>
@@ -164,8 +180,12 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
         <!-- Kategori (checkbox) -->
         <fieldset class="mt-5">
           <legend class="mb-2 text-sm font-medium text-slate-900">Kategori</legend>
-          <label v-for="k in CFG.kategori" :key="k" class="flex cursor-pointer items-center gap-2.5 py-1 text-sm text-slate-700">
-            <input v-model="draft.kategori" type="checkbox" :value="k" class="size-4 rounded accent-indigo-600" />
+          <label
+            v-for="k in daftarKategori"
+            :key="k"
+            class="flex cursor-pointer items-center gap-2.5 py-1 text-sm text-slate-700"
+          >
+            <input v-model="filter.kategori" type="checkbox" :value="k" class="size-4 rounded accent-indigo-600" />
             {{ k }}
           </label>
         </fieldset>
@@ -174,19 +194,19 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
 
         <!-- Gedung (dropdown) -->
         <label class="label" for="filter-gedung">Gedung</label>
-        <select id="filter-gedung" v-model="draft.gedung" class="field py-2.5 text-sm">
+        <select id="filter-gedung" v-model="filter.gedung" class="field py-2.5 text-sm">
           <option value="">Semua gedung</option>
-          <option v-for="g in CFG.gedung" :key="g" :value="g">{{ g }}</option>
+          <option v-for="g in daftarGedung" :key="g" :value="g">{{ g }}</option>
         </select>
 
         <!-- Tanggal -->
         <label class="label mt-5" for="filter-tanggal">Tanggal ditemukan</label>
-        <input id="filter-tanggal" v-model="draft.tanggal" type="date" class="field py-2.5 text-sm" />
+        <input id="filter-tanggal" v-model="filter.tanggal" type="date" class="field py-2.5 text-sm" />
 
         <div class="my-5 h-px bg-slate-200"></div>
 
         <div class="flex flex-col gap-2.5">
-          <button type="button" class="btn-primary w-full" @click="terapkanFilter">Terapkan Filter</button>
+          <button type="button" class="btn-primary w-full lg:hidden" @click="terapkanFilter">Terapkan Filter</button>
           <button type="button" class="btn-soft w-full" @click="resetFilter">Reset</button>
         </div>
       </aside>
@@ -198,7 +218,7 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
           <div class="flex flex-wrap items-center gap-3">
             <p class="text-base font-semibold text-slate-900">
               {{ hasilFilter.length }} barang ditemukan
-              <template v-if="kataKunciAktif">untuk “{{ kataKunciAktif }}”</template>
+              <template v-if="kataKunci.trim()">untuk “{{ kataKunci.trim() }}”</template>
             </p>
             <span
               v-for="chip in chipAktif"
@@ -212,18 +232,41 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
             </span>
           </div>
 
-          <div v-if="hasilFilter.length" class="flex gap-3">
-            <button type="button" class="btn-outline flex-1 px-4 py-2.5 text-sm lg:hidden" @click="filterTerbukaDiHP = true">
+          <div class="flex gap-3">
+            <button
+              type="button"
+              class="btn-outline flex-1 px-4 py-2.5 text-sm lg:hidden"
+              @click="filterTerbukaDiHP = true"
+            >
               <SlidersHorizontal class="size-4" /> Filter
             </button>
-            <select v-model="urutan" class="field w-auto flex-1 py-2.5 text-sm sm:w-[200px] sm:flex-none" aria-label="Urutkan">
+            <select
+              v-if="hasilFilter.length"
+              v-model="urutan"
+              class="field w-auto flex-1 py-2.5 text-sm sm:w-[200px] sm:flex-none"
+              aria-label="Urutkan"
+            >
               <option v-for="u in CFG.urutan" :key="u.value" :value="u.value">Urutkan: {{ u.label }}</option>
             </select>
           </div>
         </div>
 
-        <!-- Ada hasil: grid kartu -->
-        <template v-if="hasilFilter.length">
+        <!-- 1. Loading State (SkeletonKartu dari Peran 1) -->
+        <div v-if="store.loading" class="mt-5 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <SkeletonKartu v-for="n in 6" :key="n" />
+        </div>
+
+        <!-- 2. Error State (jika gagal memuat dari API) -->
+        <div
+          v-else-if="store.error"
+          class="mt-6 flex flex-col items-center rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center"
+        >
+          <p class="text-base font-semibold text-rose-700">{{ store.error }}</p>
+          <button type="button" class="btn-primary mt-4 px-5 py-2.5 text-sm" @click="muatBarang">Coba lagi</button>
+        </div>
+
+        <!-- 3. Ada hasil: grid kartu -->
+        <template v-else-if="hasilFilter.length">
           <div class="mt-5 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             <KartuBarang v-for="barang in barangDitampilkan" :key="barang.id" :barang="barang" />
           </div>
@@ -244,7 +287,11 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
               :key="n"
               type="button"
               class="size-10 rounded-lg border text-sm font-medium transition-colors"
-              :class="n === halaman ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-600'"
+              :class="
+                n === halaman
+                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-600'
+              "
               :aria-current="n === halaman ? 'page' : undefined"
               @click="keHalaman(n)"
             >
@@ -262,16 +309,16 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
           </nav>
         </template>
 
-        <!-- Tidak ada hasil: tampilan "Barang Tidak Ditemukan" -->
+        <!-- 4. Tidak ada hasil: Empty State sesuai panduan -->
         <div v-else class="mt-6 flex flex-col items-center rounded-2xl bg-slate-50 px-6 py-12 text-center">
           <img src="/images/tidak-ditemukan.png" alt="" class="w-64 md:w-80" />
-          <h2 class="mt-4 text-2xl font-semibold text-slate-900">Barang Tidak Ditemukan</h2>
+          <h2 class="mt-4 text-2xl font-semibold text-slate-900">Yah, barang tidak ditemukan</h2>
           <p class="mt-3 max-w-[540px] text-sm leading-relaxed text-slate-500 md:text-base">
             Belum ada barang yang cocok dengan pencarianmu. Coba kata kunci lain, hapus filter, atau laporkan
             barangmu yang hilang supaya kami kabari kalau ada yang menemukannya.
           </p>
           <div class="mt-6 flex flex-wrap justify-center gap-3">
-            <button type="button" class="btn-primary px-5 py-2.5 text-sm" @click="resetSemua">Reset Filter</button>
+            <button type="button" class="btn-primary px-5 py-2.5 text-sm" @click="resetSemua">Reset</button>
             <RouterLink to="/lapor-kehilangan" class="btn-outline px-5 py-2.5 text-sm">Lapor Kehilangan</RouterLink>
           </div>
           <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">

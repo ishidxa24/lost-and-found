@@ -4,12 +4,16 @@ import { useRoute } from 'vue-router'
 import { Tag, MapPin, Calendar, Building2, Lock, ArrowRight } from 'lucide-vue-next'
 import BreadcrumbNav from '../components/BreadcrumbNav.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { ambilBarang, kodeLaporan } from '../store/barangStore'
+import ErrorState from '../components/ErrorState.vue'
+import { store, muatBarang, ambilBarang, kodeLaporan } from '../store/barangStore'
 import { CFG } from '../data/config'
 import { formatTanggal, formatLokasi } from '../utils/format'
 
 const route = useRoute()
 const barang = computed(() => ambilBarang(route.params.id))
+
+// Foto asli dari Cloudinary (kalau pelapor meng-upload foto)
+const adaFoto = computed(() => barang.value?.foto?.length > 0)
 
 // Gambar besar untuk dompet ada versi resolusi tinggi dari Figma
 const gambar = computed(() => {
@@ -41,8 +45,21 @@ const caraKlaim = ['Klik “Ini Barang Saya”', 'Jawab pertanyaan verifikasi', 
 
 <template>
   <div class="container-page pb-20 pt-8">
+    <!-- Data masih dimuat dari MockAPI: tampilkan skeleton -->
+    <div v-if="store.loading && !barang" class="mt-8 grid animate-pulse gap-10 lg:grid-cols-[640px_1fr] lg:gap-12" aria-hidden="true">
+      <div class="aspect-[640/420] rounded-2xl bg-slate-200"></div>
+      <div class="flex flex-col gap-4">
+        <div class="h-6 w-28 rounded-full bg-slate-200"></div>
+        <div class="h-10 w-2/3 rounded bg-slate-200"></div>
+        <div class="h-48 rounded-2xl bg-slate-200"></div>
+      </div>
+    </div>
+
+    <!-- Gagal memuat data -->
+    <ErrorState v-else-if="store.error && !barang" :pesan="store.error" class="mt-8" @coba-lagi="muatBarang" />
+
     <!-- Barang tidak ada (id salah) -->
-    <div v-if="!barang" class="flex flex-col items-center py-20 text-center">
+    <div v-else-if="!barang" class="flex flex-col items-center py-20 text-center">
       <img src="/images/tidak-ditemukan.png" alt="" class="w-64" />
       <h1 class="mt-4 text-2xl font-semibold">Barang tidak ditemukan</h1>
       <RouterLink to="/cari" class="btn-primary mt-6">Kembali ke Katalog</RouterLink>
@@ -52,8 +69,29 @@ const caraKlaim = ['Klik “Ini Barang Saya”', 'Jawab pertanyaan verifikasi', 
       <BreadcrumbNav :items="[{ label: 'Home', to: '/' }, { label: 'Cari Barang', to: '/cari' }, { label: barang.nama }]" />
 
       <div class="mt-8 grid gap-10 lg:grid-cols-[640px_1fr] lg:gap-12">
-        <!-- Galeri -->
-        <div class="flex flex-col gap-4">
+        <!-- Galeri foto asli (kalau barang punya foto dari Cloudinary) -->
+        <div v-if="adaFoto" class="flex flex-col gap-4">
+          <div class="relative aspect-[640/420] overflow-hidden rounded-2xl bg-slate-100">
+            <img :src="barang.foto[thumbAktif]" :alt="barang.nama" class="absolute inset-0 h-full w-full object-cover" />
+          </div>
+          <!-- Thumbnail hanya muncul kalau fotonya lebih dari 1 -->
+          <div v-if="barang.foto.length > 1" class="grid grid-cols-3 gap-4">
+            <button
+              v-for="(url, i) in barang.foto"
+              :key="url"
+              type="button"
+              class="relative aspect-[204/120] overflow-hidden rounded-xl border-2 transition-colors"
+              :class="i === thumbAktif ? 'border-indigo-600' : 'border-transparent hover:border-indigo-200'"
+              :aria-label="`Lihat foto ${i + 1}`"
+              @click="thumbAktif = i"
+            >
+              <img :src="url" alt="" class="absolute inset-0 h-full w-full object-cover" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Galeri ilustrasi Figma (barang tanpa foto) -->
+        <div v-else class="flex flex-col gap-4">
           <div class="flex aspect-[640/420] items-center justify-center overflow-hidden rounded-2xl transition-colors" :class="thumbnail[thumbAktif].latar">
             <img
               :src="gambar.besar"

@@ -10,6 +10,9 @@ const props = defineProps({
 })
 
 const gambar = computed(() => CFG.gambar[props.barang.gambar] || CFG.gambar.botol)
+
+// Pakai foto asli dari Cloudinary kalau pelapor meng-upload foto
+const adaFoto = computed(() => props.barang.foto?.length > 0)
 </script>
 
 <template>
@@ -18,8 +21,13 @@ const gambar = computed(() => CFG.gambar[props.barang.gambar] || CFG.gambar.boto
     class="card group flex flex-col overflow-hidden transition hover:-translate-y-1 hover:shadow-lg hover:shadow-indigo-100"
   >
     <!-- Gambar -->
-    <div class="relative flex h-[190px] items-center justify-center" :class="gambar.latar">
-      <img :src="gambar.src" :alt="barang.nama" class="h-28 w-[150px] object-contain" />
+    <div
+      class="relative flex h-[190px] items-center justify-center overflow-hidden"
+      :class="adaFoto ? 'bg-slate-100' : gambar.latar"
+    >
+      <!-- Foto asli (foto pertama) kalau ada, ilustrasi Figma kalau tidak -->
+      <img v-if="adaFoto" :src="barang.foto[0]" :alt="barang.nama" class="absolute inset-0 h-full w-full object-cover" />
+      <img v-else :src="gambar.src" :alt="barang.nama" class="h-28 w-[150px] object-contain" />
       <StatusBadge :status="barang.status" class="absolute left-3 top-3" />
     </div>
 

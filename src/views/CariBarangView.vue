@@ -1,9 +1,10 @@
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ListFilter, X, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-vue-next'
 import KartuBarang from '../components/KartuBarang.vue'
-import { store } from '../store/barangStore'
+import SkeletonKartu from '../components/SkeletonKartu.vue'
+import { store, muatBarang } from '../store/barangStore'
 import { CFG } from '../data/config'
 import { formatTanggal } from '../utils/format'
 
@@ -27,6 +28,13 @@ const urutan = ref('terbaru')
 const halaman = ref(1)
 const filterTerbukaDiHP = ref(false)
 
+// Muat data dari MockAPI jika halaman dibuka langsung / di-refresh
+onMounted(() => {
+  if (store.barang.length === 0) {
+    muatBarang()
+  }
+})
+
 // Sinkronisasi jika user mencari dari halaman Home (?q=...)
 watch(
   () => route.query.q,
@@ -40,7 +48,6 @@ const hasilFilter = computed(() => {
   const kata = kataKunci.value.toLowerCase().trim().split(' ').filter(Boolean)
 
   const hasil = (store.barang || []).filter((b) => {
-    // Pencarian berdasarkan nama dan deskripsi barang (serta info lokasi agar akurat)
     const teks = `${b.nama || ''} ${b.deskripsi || ''}`.toLowerCase()
     const cocokKata = kata.every((k) => teks.includes(k))
     const cocokKategori = filter.kategori.length === 0 || filter.kategori.includes(b.kategori)
@@ -170,7 +177,7 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
           </button>
         </div>
 
-        <!-- Kategori (checkbox langsung aktif) -->
+        <!-- Kategori (checkbox) -->
         <fieldset class="mt-5">
           <legend class="mb-2 text-sm font-medium text-slate-900">Kategori</legend>
           <label
@@ -185,7 +192,7 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
 
         <div class="my-5 h-px bg-slate-200"></div>
 
-        <!-- Gedung (dropdown langsung aktif) -->
+        <!-- Gedung (dropdown) -->
         <label class="label" for="filter-gedung">Gedung</label>
         <select id="filter-gedung" v-model="filter.gedung" class="field py-2.5 text-sm">
           <option value="">Semua gedung</option>
@@ -244,21 +251,21 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
           </div>
         </div>
 
-        <!-- Loading State (saat store.loading aktif dari Peran 1) -->
+        <!-- 1. Loading State (SkeletonKartu dari Peran 1) -->
         <div v-if="store.loading" class="mt-5 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          <div
-            v-for="n in 6"
-            :key="n"
-            class="card animate-pulse overflow-hidden rounded-2xl border border-slate-200 bg-white p-4"
-          >
-            <div class="h-40 w-full rounded-xl bg-slate-200"></div>
-            <div class="mt-4 h-4 w-24 rounded bg-slate-200"></div>
-            <div class="mt-2 h-5 w-3/4 rounded bg-slate-200"></div>
-            <div class="mt-3 h-4 w-1/2 rounded bg-slate-200"></div>
-          </div>
+          <SkeletonKartu v-for="n in 6" :key="n" />
         </div>
 
-        <!-- Ada hasil: grid kartu -->
+        <!-- 2. Error State (jika gagal memuat dari API) -->
+        <div
+          v-else-if="store.error"
+          class="mt-6 flex flex-col items-center rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center"
+        >
+          <p class="text-base font-semibold text-rose-700">{{ store.error }}</p>
+          <button type="button" class="btn-primary mt-4 px-5 py-2.5 text-sm" @click="muatBarang">Coba lagi</button>
+        </div>
+
+        <!-- 3. Ada hasil: grid kartu -->
         <template v-else-if="hasilFilter.length">
           <div class="mt-5 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             <KartuBarang v-for="barang in barangDitampilkan" :key="barang.id" :barang="barang" />
@@ -302,7 +309,7 @@ const tipsKosong = ['Cek ejaan kata kunci', 'Pakai kata umum, misal "dompet"', '
           </nav>
         </template>
 
-        <!-- Tidak ada hasil: Empty State sesuai panduan -->
+        <!-- 4. Tidak ada hasil: Empty State sesuai panduan -->
         <div v-else class="mt-6 flex flex-col items-center rounded-2xl bg-slate-50 px-6 py-12 text-center">
           <img src="/images/tidak-ditemukan.png" alt="" class="w-64 md:w-80" />
           <h2 class="mt-4 text-2xl font-semibold text-slate-900">Yah, barang tidak ditemukan</h2>

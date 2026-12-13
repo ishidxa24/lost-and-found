@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { Lightbulb, Check, FileText } from 'lucide-vue-next'
 import LangkahForm from '../components/LangkahForm.vue'
 import UploadFoto from '../components/UploadFoto.vue'
-import { tambahBarang } from '../store/barangStore'
+import { tambahBarang, uploadFoto } from '../store/barangStore' // BARU 6d: tambah uploadFoto
 import { CFG } from '../data/config'
 import { formatTanggal, emailValid } from '../utils/format'
 
@@ -41,7 +41,7 @@ const form = reactive({
   setuju: false,
 })
 const error = ref({})
-const sedangMengirim = ref(false) // BARU: true saat laporan sedang dikirim ke MockAPI
+const sedangMengirim = ref(false) // true saat laporan sedang dikirim ke MockAPI
 
 // Validasi hanya untuk kolom di langkah yang sedang dibuka
 function validasiLangkah() {
@@ -92,11 +92,18 @@ const ringkasan = computed(() => [
   { label: 'Disimpan di', nilai: disimpanDi.value },
 ])
 
-// BARU: kirim laporan ke MockAPI, tunggu sampai selesai, baru pindah halaman
+// Upload foto ke Cloudinary dulu, lalu kirim laporan + link foto ke MockAPI
 async function kirim() {
   if (!validasiLangkah()) return
   sedangMengirim.value = true
   try {
+    // BARU 6d — 1. Upload semua foto ke Cloudinary, kumpulkan link-nya
+    const linkFoto = []
+    for (const f of form.foto) {
+      linkFoto.push(await uploadFoto(f.file))
+    }
+
+    // 2. Kirim data laporan + link foto ke MockAPI
     const barangBaru = await tambahBarang({
       nama: form.nama.trim(),
       kategori: form.kategori,
@@ -106,6 +113,7 @@ async function kirim() {
       tanggal: form.tanggal,
       jam: form.jam.trim(),
       disimpan: disimpanDi.value,
+      foto: linkFoto, // BARU 6d: daftar link foto dari Cloudinary (kosong kalau tidak ada foto)
     })
     router.push({ name: 'laporan-terkirim', params: { id: barangBaru.id } })
   } catch (err) {
@@ -237,14 +245,14 @@ const tips = {
           </div>
         </div>
 
-        <!-- BARU: pesan kalau pengiriman ke MockAPI gagal -->
+        <!-- Pesan kalau pengiriman ke MockAPI / Cloudinary gagal -->
         <p v-if="error.kirim" class="error-text mt-6 text-right">{{ error.kirim }}</p>
 
         <!-- Tombol navigasi langkah -->
         <div class="mt-8 flex justify-end gap-3">
           <RouterLink v-if="langkah === 1" to="/" class="btn-soft">Batal</RouterLink>
           <button v-else type="button" class="btn-soft" @click="kembali">Kembali</button>
-          <!-- BARU: tombol terkunci + teks "Mengirim..." selama proses kirim -->
+          <!-- Tombol terkunci + teks "Mengirim..." selama proses kirim -->
           <button type="submit" class="btn-primary disabled:opacity-60" :disabled="sedangMengirim">
             {{ langkah < 3 ? 'Lanjut' : sedangMengirim ? 'Mengirim...' : 'Kirim Laporan' }}
           </button>
